@@ -1,5 +1,22 @@
 version: '3.8'
 services:
+  # --- 1. LA APLICACIÓN (Spring Boot) ---
+  app:
+    build: .
+    container_name: nba_api
+    ports:
+      - "8080:8080" # Expone la API al exterior
+    environment:
+      # Sobrescribimos la config de application.yml para la red interna de Docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/nba_tickets_db
+      - SPRING_DATA_REDIS_HOST=redis
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - nba-network
+
+  # --- 2. BASE DE DATOS (PostgreSQL) ---
   postgres:
     image: postgres:15-alpine
     container_name: nba_postgres
@@ -8,15 +25,24 @@ services:
       POSTGRES_PASSWORD: lakers_password
       POSTGRES_DB: nba_tickets_db
     ports:
-      - "5432:5432"
+      - "5432:5432" # Opcional: Solo si quieres conectarte desde IntelliJ
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - nba-network
 
+  # --- 3. CACHÉ (Redis) ---
   redis:
     image: redis:7-alpine
     container_name: nba_redis
     ports:
-      - "6379:6379"
+      - "6379:6379" # Opcional
+    networks:
+      - nba-network
 
 volumes:
   postgres_data:
+
+networks:
+  nba-network:
+    driver: bridge
